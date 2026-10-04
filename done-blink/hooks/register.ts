@@ -5,6 +5,8 @@ import type { EngineInterface, Register } from 'claude-code'
 // or a ceiling of seconds, whichever comes first, then puts the colour back. The escape goes
 // straight to the tmux client's tty when there is one, so tmux needs no allow-passthrough; outside
 // tmux it goes to the nearest ancestor's tty. A stale session just stops on its own.
+// Under tmux it also names the tab: tmux forwards "<session> <pane title>" to iTerm, and the pane
+// title is the live topic Claude Code keeps there, so every tab reads like "ragnarok ✳ Fix login".
 
 const MOD = 'done-blink'
 const ENABLED_KEY = 'done-blink:enabled'
@@ -44,6 +46,12 @@ rm -f "$F"
 printf %s "$off" > "$T"
 `
 
+const TAB_TITLE = `
+[ -n "$TMUX" ] && [ -n "$TMUX_PANE" ] || exit 0
+tmux set -t "$TMUX_PANE" set-titles on
+tmux set -t "$TMUX_PANE" set-titles-string '#{s/^claude-//:session_name} #{pane_title}'
+`
+
 let disabled = false
 let enabled = true
 let seconds = DEFAULT_SECONDS
@@ -76,6 +84,7 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const r = await next(e)
     if (await readDisabled($)) return r
+    await sh($, TAB_TITLE, [])
     enabled = (await $.store.get(ENABLED_KEY).catch(() => undefined)) !== false
     const stored = await $.store.get(SECONDS_KEY).catch(() => undefined)
     if (typeof stored === 'number' && stored > 0) seconds = Math.min(stored, MAX_SECONDS)

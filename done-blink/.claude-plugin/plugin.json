@@ -1,7 +1,7 @@
 {
   "name": "done-blink",
-  "version": "0.1.0",
-  "description": "Blinks the iTerm2 tab orange when a turn lands, for up to three minutes or until you type again, so a finished session is obvious from any other tab.",
+  "version": "0.2.0",
+  "description": "Blinks the iTerm2 tab orange when a turn lands, for up to three minutes or until you type again, so a finished session is obvious from any other tab, and titles each tmux tab with its session name and live topic.",
   "author": {
     "name": "Yash Gadodia"
   },

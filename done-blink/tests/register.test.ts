@@ -12,6 +12,7 @@ const submit = ($: Engine, text = 'next') => $.prompt.submit({ text, wait: false
 
 function world(on: On, env: Record<string, string> = {}) {
   const runs: Args<'process.run'>[] = []
+  const titles: Args<'process.run'>[] = []
   const store = new Map<string, unknown>()
   on('store.get', ($, e) => ({ value: store.get(e.key) }))
   on('store.set', ($, e) => { store.set(e.key, e.value); return { value: undefined } })
@@ -21,8 +22,8 @@ function world(on: On, env: Record<string, string> = {}) {
   on('turn.start', ($, e) => ({ turnId: e.turnId }))
   on('turn.complete', ($, e) => ({ text: e.answer }))
   on('prompt.submit', ($, e) => ({ text: e.text }))
-  on('process.run', ($, e) => { runs.push(e); return { value: { exitCode: 0, stdout: '', stderr: '' } } })
-  return { runs, store }
+  on('process.run', ($, e) => { (String(e.argv[2]).includes('set-titles') ? titles : runs).push(e); return { value: { exitCode: 0, stdout: '', stderr: '' } } })
+  return { runs, titles, store }
 }
 
 const kind = (run: Args<'process.run'>) => (String(run.argv[2]).includes('nohup') ? 'start' : 'stop')
@@ -38,6 +39,13 @@ describe('done-blink', () => {
     expect(kind(w.runs[0]!)).toBe('start')
     expect(secondsOf(w.runs[0]!)).toBe('180')
     expect(String(w.runs[0]!.argv[2])).toContain(']6;1;bg;')
+  })
+
+  test('session start names the tmux tab after the session and its live topic', async ($, on) => {
+    const w = world(on)
+    await $.session.start(session)
+    expect(w.titles.length).toBe(1)
+    expect(String(w.titles[0]!.argv[2])).toContain("'#{s/^claude-//:session_name} #{pane_title}'")
   })
 
   test('the next prompt stops it and restores the colour, once', async ($, on) => {
@@ -89,5 +97,6 @@ describe('done-blink', () => {
     await $.session.start(session)
     await $.turn.complete(complete())
     expect(w.runs.length).toBe(0)
+    expect(w.titles.length).toBe(0)
   })
 })

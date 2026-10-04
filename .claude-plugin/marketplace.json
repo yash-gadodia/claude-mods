@@ -80,7 +80,7 @@
       "name": "done-blink",
       "source": "./done-blink",
       "description": "Blinks the iTerm2 tab orange when a turn lands, until you type again or three minutes pass.",
-      "version": "0.1.0"
+      "version": "0.2.0"
     }
   ],
   "description": "Mods that keep an agent honest, plus a few that make the terminal fun. Function-hooks plugins for Claude Code.",
